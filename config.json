@@ -1,0 +1,45 @@
+{
+  "backend": "mock",
+  "api": {
+    "model": "",
+    "min_interval_sec": 3.2,
+    "json_mode": false
+  },
+  "anthropic": {
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "max_tokens": 16000,
+    "price_per_mtok": {
+      "input": 4.0,
+      "output": 20.0,
+      "cache_read": 0.2,
+      "cache_write": 5.0
+    }
+  },
+  "prices_csv": "0050_2020-01_2026-11_adj.csv",
+  "personas_file": "0050_25_agents/agents.json",
+  "profiles": {
+    "system_prompt": "0050_25_agents/system_prompt.md",
+    "agents_per_profile": 3,
+    "initial_cash": 100000,
+    "initial_weight": 0,
+    "cap": 1.0,
+    "rebalance_tolerance": 0.005,
+    "detail": "full"
+  },
+  "events_csv": "events.csv",
+  "start_date": null,
+  "end_date": null,
+  "anonymize": true,
+  "price_base": 100,
+  "fee_rate": 0.001425,
+  "sell_tax_rate": 0.001,
+  "memory": {
+    "recent_days": 20,
+    "summary_every": 0,
+    "max_summaries": 12
+  },
+  "max_invalid_retries": 1,
+  "max_workers": 6,
+  "output_dir": "outputs"
+}

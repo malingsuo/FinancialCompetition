@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模擬結果報表</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10); --hover: rgba(11,11,11,0.04);
+  --price: #52514e; --chip-on: #0b0b0b; --chip-on-ink: #fcfcfb; --flag-bg: rgba(250,178,25,0.16);
+  --s0: #898781; --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
+  --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --hover: rgba(255,255,255,0.05);
+    --price: #c3c2b7; --chip-on: #f0efec; --chip-on-ink: #1a1a19; --flag-bg: rgba(250,178,25,0.14);
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+    --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+  --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --hover: rgba(255,255,255,0.05);
+  --price: #c3c2b7; --chip-on: #f0efec; --chip-on-ink: #1a1a19; --flag-bg: rgba(250,178,25,0.14);
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+  --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  font-size: 14px; line-height: 1.55; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 16px; margin: 0 0 2px; }
+.sub { color: var(--ink-2); margin: 0; }
+.note { color: var(--muted); font-size: 12px; margin: 2px 0 12px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; color: var(--ink-2); font-size: 13px; }
+.meta b { color: var(--ink); font-weight: 600; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-top: 16px; }
+.bar { position: sticky; top: 0; z-index: 20; background: var(--page); padding: 10px 0; margin-top: 12px;
+  border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.bar .label { color: var(--muted); font-size: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { border: 1px solid var(--border); background: var(--surface); color: var(--ink); border-radius: 999px;
+  padding: 3px 10px; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.chip:hover { background: var(--hover); }
+.chip[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); }
+.key { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); margin: 4px 0 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart svg:focus { outline: 2px solid var(--s1); outline-offset: 2px; border-radius: 4px; }
+.tick { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.endlabel { fill: var(--ink-2); font-size: 11px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; font-size: 12px; width: max-content; max-width: min(340px, 90vw);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12); z-index: 10; }
+.tip .t-head { color: var(--ink-2); margin-bottom: 4px; }
+.tip .t-row { display: flex; gap: 6px; align-items: baseline; }
+.tip .t-row b { font-variant-numeric: tabular-nums; }
+.tip .t-sub { color: var(--ink-2); }
+.tip .t-reason { color: var(--muted); margin: 0 0 4px 20px; }
+.tip .t-event { color: var(--ink); margin: 2px 0 6px; padding-left: 8px; border-left: 2px solid var(--muted); }
+.table-wrap { overflow-x: auto; margin-top: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th { text-align: left; color: var(--ink-2); font-weight: 600; border-bottom: 1px solid var(--axis); padding: 6px 8px; white-space: nowrap; }
+td { border-bottom: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.nowrap { white-space: nowrap; }
+td.long { min-width: 260px; }
+td.mid { min-width: 160px; color: var(--ink-2); }
+tr.hl td { background: var(--hover); }
+.flag { display: inline-block; background: var(--flag-bg); border-radius: 4px; padding: 0 4px; margin: 1px 0; font-size: 12px; }
+.act { white-space: nowrap; font-weight: 600; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 8px; }
+.more { margin-top: 10px; }
+details { margin-top: 16px; }
+details > summary { cursor: pointer; font-weight: 600; font-size: 15px; }
+.agent-card { border-top: 1px solid var(--grid); padding-top: 12px; margin-top: 12px; }
+.agent-card h3 { font-size: 15px; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; font-size: 13px; margin-bottom: 8px; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; }
+ul.mem { margin: 4px 0 8px; padding-left: 18px; } ul.mem li { margin: 2px 0; }
+.muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+(function () {
+  "use strict";
+  const D = JSON.parse(document.getElementById("data").textContent);
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const ACT = { buy: "買進", sell: "賣出", hold: "觀望" };
+  const ICON = { buy: "▲", sell: "▼", hold: "–" };
+  const FC = { up: "看漲", down: "看跌", flat: "持平", uncertain: "不確定" };
+  const EMO = { fear: "恐懼", fomo: "錯失恐懼", regret: "後悔" };
+  const isTarget = D.run.format === "target";
+  if (isTarget) ACT.hold = "維持";
+
+  // ---------- helpers（所有資料一律用 textContent 插入）
+  function h(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === "class") e.className = v;
+      else if (k === "style") e.style.cssText = v;
+      else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? "" : v);
+    }
+    return add(e, kids);
+  }
+  function add(e, kids) {
+    for (const c of kids.flat(Infinity)) {
+      if (c === null || c === undefined || c === false) continue;
+      e.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    }
+    return e;
+  }
+  const fill = (e, ...kids) => { e.replaceChildren(); return add(e, kids); };
+  function sv(tag, attrs) {
+    const e = document.createElementNS(SVGNS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+    return e;
+  }
+  const color = slot => `var(--s${slot})`;
+  const pct = (x, d = 2) => x === null || x === undefined ? "—" : (x > 0 ? "+" : "") + x.toFixed(d) + "%";
+  const num = (x, d = 0) => x === null || x === undefined ? "—" : x.toLocaleString("zh-TW", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const short = (s, n) => !s ? "" : s.length > n ? s.slice(0, n) + "…" : s;
+  const md = date => date.slice(5).replace("-", "/");
+  const key = slot => h("span", { class: "key", style: `background:${color(slot)}` });
+  const actText = d => d.tw !== null && d.tw !== undefined
+    ? `目標 ${Math.round(d.tw * 100)}%（${ACT[d.act]}）`
+    : d.act === "hold" ? "觀望" : `${ACT[d.act]} ${d.pct}%`;
+  const fmtVal = v => typeof v === "string" ? v
+    : Array.isArray(v) ? v.join("、")
+    : v && typeof v === "object" ? Object.entries(v).map(([k, x]) => `${k} ${x}`).join("、") : String(v);
+  // 預測對不對：決策日 i 的 forecast 對照 i+1 日收盤
+  const outcome = i => i + 1 >= D.days.length ? null
+    : D.days[i + 1].close > D.days[i].close ? "up" : D.days[i + 1].close < D.days[i].close ? "down" : "flat";
+  const agentById = Object.fromEntries(D.agents.map(a => [a.id, a]));
+  const decByDay = D.days.map(() => []);
+  for (const d of D.decisions) decByDay[d.i].push(d);
+
+  const state = { agent: "ALL", act: "ALL", day: null, eventsOnly: false, limit: 200 };
+  const inScope = id => state.agent === "ALL" || state.agent === id;
+
+  function niceTicks(lo, hi, count) {
+    const step0 = (hi - lo) / Math.max(1, count - 1);
+    const mag = Math.pow(10, Math.floor(Math.log10(step0)));
+    const r = step0 / mag;
+    const step = (r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10) * mag;
+    const out = [];
+    for (let v = Math.floor(lo / step) * step; v <= Math.ceil(hi / step) * step + step * 1e-9; v += step) out.push(+v.toFixed(10));
+    return out;
+  }
+
+  // ---------- 折線圖（含十字線提示、鍵盤操作）
+  function lineChart(host, cfg) {
+    host.replaceChildren();
+    const W = Math.max(280, host.clientWidth || 600), H = cfg.height || 280;
+    const m = { l: 48, r: cfg.endLabels ? 52 : 14, t: 20, b: 26 };
+    const iw = W - m.l - m.r, ih = H - m.t - m.b, n = cfg.n;
+    let lo = Infinity, hi = -Infinity;
+    for (const se of cfg.series) for (const v of se.values) if (v !== null && isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    if (cfg.yMin !== undefined) lo = Math.min(lo, cfg.yMin);
+    if (cfg.yMax !== undefined) hi = Math.max(hi, cfg.yMax);
+    if (cfg.zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+    if (!isFinite(lo)) { lo = 0; hi = 1; }
+    if (lo === hi) { lo -= 1; hi += 1; }
+    const pad = cfg.pad ? (hi - lo) * cfg.pad : 0;
+    const ticks = niceTicks(lo - pad, hi + pad, 5);
+    lo = ticks[0]; hi = ticks[ticks.length - 1];
+    const x = i => m.l + (n <= 1 ? iw / 2 : i * iw / (n - 1));
+    const y = v => m.t + (hi - v) / (hi - lo) * ih;
+    const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", tabindex: 0, "aria-label": cfg.label });
+
+    for (const tv of ticks) {
+      svg.append(sv("line", { x1: m.l, x2: W - m.r, y1: y(tv), y2: y(tv), stroke: "var(--grid)", "stroke-width": 1 }));
+      const t = sv("text", { x: m.l - 6, y: y(tv) + 4, "text-anchor": "end", class: "tick" });
+      t.textContent = cfg.yFmt(tv);
+      svg.append(t);
+    }
+    if (cfg.zero && lo < 0 && hi > 0) svg.append(sv("line", { x1: m.l, x2: W - m.r, y1: y(0), y2: y(0), stroke: "var(--axis)", "stroke-width": 1 }));
+    const step = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(iw / 70))));
+    for (let i = 0; i < n; i += step) {
+      const t = sv("text", { x: x(i), y: H - 6, "text-anchor": "middle", class: "tick" });
+      t.textContent = cfg.xLabel(i);
+      svg.append(t);
+    }
+    for (const i of cfg.events || []) {
+      svg.append(sv("line", { x1: x(i), x2: x(i), y1: m.t, y2: m.t + ih, stroke: "var(--muted)", "stroke-width": 1 }));
+      svg.append(sv("path", { d: `M${x(i)},${m.t - 9} l4,4 l-4,4 l-4,-4 Z`, fill: "var(--ink-2)" }));
+    }
+    for (const se of cfg.series) {
+      let d = "", pen = false;
+      se.values.forEach((v, i) => {
+        if (v === null || !isFinite(v)) { pen = false; return; }
+        d += (pen ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1);
+        pen = true;
+      });
+      svg.append(sv("path", { d, fill: "none", stroke: se.color, "stroke-width": se.width || 2,
+        "stroke-linejoin": "round", "stroke-linecap": "round", opacity: se.opacity ?? 1 }));
+    }
+    for (const mk of cfg.markers || []) {
+      const cx = x(mk.i), r = 5.5;
+      const cy = y(mk.y) + (mk.dir === "up" ? 1 : -1) * (13 + mk.k * 12);
+      const d = mk.dir === "up"
+        ? `M${cx},${cy - r} L${cx + r},${cy + r * 0.8} L${cx - r},${cy + r * 0.8} Z`
+        : `M${cx},${cy + r} L${cx + r},${cy - r * 0.8} L${cx - r},${cy - r * 0.8} Z`;
+      svg.append(sv("path", { d, fill: mk.color, stroke: "var(--surface)", "stroke-width": 1.5 }));
+    }
+    if (cfg.endLabels) {
+      const labs = cfg.series.filter(se => se.label).map(se => {
+        let i = se.values.length - 1;
+        while (i >= 0 && (se.values[i] === null || !isFinite(se.values[i]))) i--;
+        return i < 0 ? null : { se, yy: y(se.values[i]) };
+      }).filter(Boolean).sort((a, b) => a.yy - b.yy);
+      for (let k = 1; k < labs.length; k++) if (labs[k].yy - labs[k - 1].yy < 12) labs[k].yy = labs[k - 1].yy + 12;
+      for (const l of labs) {
+        svg.append(sv("line", { x1: W - m.r + 4, x2: W - m.r + 12, y1: l.yy, y2: l.yy, stroke: l.se.color, "stroke-width": 2, opacity: l.se.opacity ?? 1 }));
+        const t = sv("text", { x: W - m.r + 15, y: l.yy + 4, class: "endlabel" });
+        t.textContent = l.se.label;
+        svg.append(t);
+      }
+    }
+    const cross = sv("line", { y1: m.t, y2: m.t + ih, stroke: "var(--ink-2)", "stroke-width": 1, opacity: 0 });
+    svg.append(cross);
+    const dots = cfg.series.length <= 12 ? cfg.series.map(se => {
+      const c = sv("circle", { r: 4, fill: se.color, stroke: "var(--surface)", "stroke-width": 2, opacity: 0 });
+      svg.append(c);
+      return c;
+    }) : [];
+    const overlay = sv("rect", { x: m.l - 8, y: 0, width: iw + 16, height: H, fill: "transparent", style: "cursor:crosshair" });
+    svg.append(overlay);
+    const tip = h("div", { class: "tip", role: "status" });
+    tip.style.display = "none";
+    host.append(svg, tip);
+
+    let cur = -1;
+    function show(i) {
+      if (i < 0 || i >= n) return;
+      cur = i;
+      cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("opacity", 1);
+      dots.forEach((c, k) => {
+        const v = cfg.series[k].values[i];
+        if (v === null || !isFinite(v)) { c.setAttribute("opacity", 0); return; }
+        c.setAttribute("cx", x(i)); c.setAttribute("cy", y(v)); c.setAttribute("opacity", cfg.series[k].opacity ?? 1);
+      });
+      tip.replaceChildren(cfg.tooltip(i));
+      tip.style.display = "block";
+      const scale = svg.getBoundingClientRect().width / W || 1;
+      const px = x(i) * scale, tw = tip.offsetWidth, hostW = host.clientWidth;
+      let left = px + 14;
+      if (left + tw > hostW) left = px - 14 - tw;
+      tip.style.left = Math.max(0, left) + "px";
+      tip.style.top = (m.t * scale) + "px";
+    }
+    function hide() {
+      cross.setAttribute("opacity", 0);
+      dots.forEach(c => c.setAttribute("opacity", 0));
+      tip.style.display = "none";
+    }
+    const idxAt = ev => {
+      const r = svg.getBoundingClientRect();
+      const px = (ev.clientX - r.left) * (W / r.width);
+      return Math.max(0, Math.min(n - 1, Math.round((px - m.l) / (n <= 1 ? 1 : iw / (n - 1)))));
+    };
+    overlay.addEventListener("pointermove", ev => show(idxAt(ev)));
+    overlay.addEventListener("pointerleave", hide);
+    if (cfg.onClick) overlay.addEventListener("click", ev => cfg.onClick(idxAt(ev)));
+    svg.addEventListener("keydown", ev => {
+      if (ev.key === "ArrowRight") { show(Math.min(n - 1, cur + 1)); ev.preventDefault(); }
+      else if (ev.key === "ArrowLeft") { show(Math.max(0, cur - 1)); ev.preventDefault(); }
+      else if (ev.key === "Enter" && cur >= 0 && cfg.onClick) cfg.onClick(cur);
+      else if (ev.key === "Escape") hide();
+    });
+    svg.addEventListener("focus", () => show(cur < 0 ? n - 1 : cur));
+    svg.addEventListener("blur", hide);
+  }
+
+  // ---------- 版面
+  const app = document.getElementById("app");
+  const R = D.run;
+  const header = h("header", {},
+    h("h1", {}, "模擬結果報表"),
+    h("p", { class: "sub" }, `${R.name}｜${R.start} ～ ${R.end}，共 ${R.n_days} 個交易日`),
+    h("div", { class: "meta" },
+      h("span", {}, "後端 ", h("b", {}, R.backend || "—")),
+      h("span", {}, "模型 ", h("b", {}, (R.models || []).join("、") || "—")),
+      h("span", {}, "代理人 ", h("b", {}, D.agents.length), " 位／客群 ", h("b", {}, D.groups.length), " 個"),
+      h("span", {}, "跨日記憶 ", h("b", {}, R.use_memory ? "開" : "關")),
+      h("span", {}, "新聞事件 ", h("b", {}, R.use_events ? "開" : "關")),
+      h("span", {}, "決策格式 ", h("b", {}, isTarget ? "目標持股比例" : "買賣動作")),
+      R.detail === "no_traits" ? h("span", {}, "人格 ", h("b", {}, "隱藏特質分數")) : null,
+      h("span", {}, "LLM 呼叫 ", h("b", {}, num(R.calls)), " 次"),
+      h("span", { class: "muted" }, `報表產生於 ${R.generated}`)));
+
+  const groupLegend = h("div", { class: "chips" }, h("span", { class: "label" }, "客群"),
+    D.groups.map(g => h("span", { class: "legend" }, h("span", {}, key(g.slot), g.name))));
+  const agentChips = h("div", { class: "chips", role: "group", "aria-label": "選擇代理人" });
+  const bar = h("div", { class: "bar" }, h("span", { class: "label" }, "代理人"), agentChips, groupLegend);
+
+  const summaryCard = h("section", { class: "card" });
+  const priceCard = h("section", { class: "card" });
+  const priceHost = h("div", { class: "chart" });
+  const retHost = h("div", { class: "chart" });
+  const stockHost = h("div", { class: "chart" });
+  const lineCards = h("div", { class: "grid2" },
+    h("section", { class: "card" }, h("h2", {}, "累積報酬率"),
+      h("p", { class: "note" }, "總資產相對起始資金的變化（含手續費、證交稅）。"), lineLegend(), retHost),
+    h("section", { class: "card" }, h("h2", {}, "持股比例"),
+      h("p", { class: "note" }, "股票市值占總資產的比例：越高代表手上的部位越重。"), lineLegend(), stockHost));
+  const decCard = h("section", { class: "card" });
+  const tradeCard = h("details", { class: "card" });
+  const agentCard = h("details", { class: "card", open: true });
+  const dataCard = h("details", { class: "card" });
+
+  priceCard.append(
+    h("h2", {}, "價格走勢與買賣點"),
+    h("p", { class: "note" }, (R.anonymize ? "價格為換算後的指數化價格（第一天 = 100），與 AI 看到的相同。" : "") +
+      "▲ 買進、▼ 賣出標在下決策的那一天（隔天開盤成交），顏色代表客群（選「全部」時同一客群同一天只標一個）；◆ 與直線代表當天有新聞。點一下某一天，下方決策紀錄只顯示當天。"),
+    h("div", { class: "legend" },
+      h("span", {}, h("span", { class: "key", style: "background:var(--price)" }), "收盤價"),
+      h("span", {}, "▲ 買進"), h("span", {}, "▼ 賣出"), h("span", {}, "◆ 新聞事件")),
+    priceHost);
+
+  const emoCard = isTarget ? h("section", { class: "card" }) : null;
+  const emoHost = h("div", { class: "chart" });
+  state.emo = "fear";
+  add(app, [header, bar, summaryCard, priceCard, lineCards, emoCard, decCard, agentCard, tradeCard, dataCard]);
+
+  function lineLegend() {
+    return h("div", { class: "legend" }, D.groups.map(g => h("span", {}, key(g.slot), g.name)));
+  }
+
+  // ---------- 代理人篩選
+  function renderChips() {
+    if (D.agents.length > 20) {  // 人數多時用下拉選單，避免按鈕佔滿畫面
+      const sel = h("select", { class: "chip", "aria-label": "選擇代理人",
+        onchange: e => setAgent(e.target.value) },
+        h("option", { value: "ALL", selected: state.agent === "ALL" }, `全部（${D.agents.length} 位）`),
+        D.groups.map(g => h("optgroup", { label: g.name },
+          D.agents.filter(a => a.group === g.name).map(a =>
+            h("option", { value: a.id, selected: state.agent === a.id }, a.id)))));
+      fill(agentChips, sel);
+      return;
+    }
+    fill(agentChips, 
+      h("button", { class: "chip", "aria-pressed": String(state.agent === "ALL"), onclick: () => setAgent("ALL") }, "全部"),
+      D.agents.map(a => h("button", { class: "chip", "aria-pressed": String(state.agent === a.id),
+        title: a.group, onclick: () => setAgent(a.id) }, key(a.slot), a.id)));
+  }
+  function setAgent(id) { state.agent = id; state.limit = 200; renderAll(); }
+
+  // ---------- 摘要
+  const rate = (k, n) => n ? `${(k / n * 100).toFixed(0)}%（${k}/${n}）` : "—";
+  function renderSummary() {
+    const rows = D.agents.filter(a => inScope(a.id)).map(a => h("tr", {},
+      h("td", { class: "nowrap" }, key(a.slot), " ", a.id),
+      h("td", { class: "nowrap" }, a.group),
+      h("td", { class: "num" }, pct(a.ret)),
+      h("td", { class: "num" }, num(a.trades)),
+      h("td", { class: "num" }, `${a.buy}／${a.sell}／${a.hold}`),
+      h("td", { class: "num" }, a.conf === null ? "—" : a.conf.toFixed(2)),
+      isTarget ? [h("td", { class: "num" }, rate(a.hits, a.forecasts)),
+        h("td", { class: "num" }, a.fear === null ? "—" : a.fear.toFixed(2))] : null,
+      h("td", { class: "num" }, num(a.invalid))));
+    const gap = g => g.gain_n && g.loss_n ? pct((g.gain_sell / g.gain_n - g.loss_sell / g.loss_n) * 100, 0) : "—";
+    const grows = D.groupStats.map(g => h("tr", {},
+      h("td", { class: "nowrap" }, key(g.slot), " ", g.name),
+      h("td", { class: "num" }, g.n),
+      h("td", { class: "num" }, pct(g.ret)),
+      h("td", { class: "num" }, `${g.buy}／${g.sell}／${g.hold}`),
+      h("td", { class: "num" }, rate(g.gain_sell, g.gain_n)),
+      h("td", { class: "num" }, rate(g.loss_sell, g.loss_n)),
+      h("td", { class: "num" }, gap(g)),
+      isTarget ? [h("td", { class: "num" }, rate(g.hits, g.forecasts)),
+        h("td", { class: "num" }, g.fear === null ? "—" : g.fear.toFixed(2))] : null));
+    fill(summaryCard, 
+      h("h2", {}, "代理人總覽"),
+      h("div", { class: "table-wrap" }, h("table", {},
+        h("thead", {}, h("tr", {}, h("th", {}, "代理人"), h("th", {}, "客群"), h("th", { class: "num" }, "最終報酬率"),
+          h("th", { class: "num" }, "成交筆數"), h("th", { class: "num" }, `買進／賣出／${ACT.hold}（天）`),
+          h("th", { class: "num" }, "平均信心"),
+          isTarget ? [h("th", { class: "num" }, "方向預測命中率"), h("th", { class: "num" }, "平均恐懼")] : null,
+          h("th", { class: "num" }, "不合格輸出"))),
+        h("tbody", {}, rows))),
+      h("h2", { style: "margin-top:18px" }, "客群比較"),
+      h("p", { class: "note" }, "「帳上獲利時賣出比例」與「帳上虧損時賣出比例」只計算手上有持股的決策日。前者明顯高於後者（差距為正），代表有處分效果的傾向；樣本數小時僅供參考。"),
+      h("div", { class: "table-wrap" }, h("table", {},
+        h("thead", {}, h("tr", {}, h("th", {}, "客群"), h("th", { class: "num" }, "人數"), h("th", { class: "num" }, "平均報酬率"),
+          h("th", { class: "num" }, `買進／賣出／${ACT.hold}`), h("th", { class: "num" }, "帳上獲利時賣出"),
+          h("th", { class: "num" }, "帳上虧損時賣出"), h("th", { class: "num" }, "差距"),
+          isTarget ? [h("th", { class: "num" }, "方向預測命中率"), h("th", { class: "num" }, "平均恐懼")] : null)),
+        h("tbody", {}, grows))));
+  }
+
+  // ---------- 圖表
+  function renderCharts() {
+    const n = D.days.length, xLabel = i => md(D.days[i].date);
+    const events = D.days.map((d, i) => d.events.length ? i : -1).filter(i => i >= 0);
+    // 「全部」時同一客群、同一天、同一方向只標一個記號（詳細看提示框或決策紀錄）
+    const markers = [];
+    let maxStack = 0;
+    decByDay.forEach((list, i) => {
+      let kb = 0, ks = 0;
+      const seen = new Set();
+      for (const d of list) {
+        if (!inScope(d.a) || d.act === "hold") continue;
+        const slot = agentById[d.a].slot;
+        if (state.agent === "ALL") {
+          if (seen.has(d.act + slot)) continue;
+          seen.add(d.act + slot);
+        }
+        const k = d.act === "buy" ? kb++ : ks++;
+        maxStack = Math.max(maxStack, k + 1);
+        markers.push({ i, y: D.days[i].close, dir: d.act === "buy" ? "up" : "down", color: color(slot), k });
+      }
+    });
+    lineChart(priceHost, {
+      n, xLabel, height: 320, pad: 0.08 + 0.05 * maxStack, label: "價格走勢與買賣點",
+      yFmt: v => v.toFixed(0),
+      series: [{ values: D.days.map(d => d.close), color: "var(--price)", width: 2 }],
+      events, markers,
+      onClick: i => { state.day = i; state.limit = 200; renderDecisions(); decCard.scrollIntoView({ behavior: "smooth", block: "start" }); },
+      tooltip: i => {
+        const day = D.days[i];
+        const box = h("div", {},
+          h("div", { class: "t-head" }, `${day.date}（第 ${i + 1} 個交易日）`),
+          h("div", { class: "t-row" }, h("b", {}, day.close.toFixed(2)), h("span", { class: "t-sub" }, `收盤 ${day.chg === null ? "" : pct(day.chg)}`)),
+          day.events.map(e => h("div", { class: "t-event" }, "新聞：" + e)));
+        const list = decByDay[i].filter(d => inScope(d.a));
+        const single = state.agent !== "ALL";
+        const acts = single ? list : list.filter(d => d.act !== "hold");
+        for (const d of acts) {
+          const a = agentById[d.a];
+          box.append(h("div", { class: "t-row" }, key(a.slot), h("b", {}, `${ICON[d.act]} ${actText(d)}`),
+            h("span", { class: "t-sub" }, `${a.id} ${a.group}${d.conf === null ? "" : "・信心 " + d.conf}`)));
+          if (single || acts.length <= 4) box.append(h("div", { class: "t-reason" }, short(d.reason, single ? 120 : 50)));
+        }
+        const holds = list.length - acts.length;
+        if (holds > 0) box.append(h("div", { class: "t-sub" }, `其餘 ${holds} 位觀望`));
+        if (list.length) box.append(h("div", { class: "t-sub", style: "margin-top:4px" }, "點一下查看當天所有決策"));
+        return box;
+      },
+    });
+    const lines = (key2, yFmt, extra) => D.agents.map(a => ({
+      values: D.series[key2][a.id], color: color(a.slot), label: D.agents.length <= 8 ? a.id : null,
+      width: state.agent === a.id ? 3 : 2, opacity: inScope(a.id) ? 1 : 0.2,
+    }));
+    const tipFor = (key2, fmt) => i => {
+      const rows = D.agents.filter(a => inScope(a.id)).map(a => ({ a, v: D.series[key2][a.id][i] }))
+        .filter(r => r.v !== null).sort((p, q) => q.v - p.v);
+      return h("div", {}, h("div", { class: "t-head" }, `${D.days[i].date}（第 ${i + 1} 個交易日）`),
+        rows.map(r => h("div", { class: "t-row" }, key(r.a.slot), h("b", {}, fmt(r.v)), h("span", { class: "t-sub" }, `${r.a.id} ${r.a.group}`))));
+    };
+    lineChart(retHost, { n, xLabel, zero: true, pad: 0.05, endLabels: D.agents.length <= 8, label: "累積報酬率",
+      yFmt: v => (v > 0 ? "+" : "") + v + "%", series: lines("ret"), tooltip: tipFor("ret", v => pct(v)) });
+    lineChart(stockHost, { n, xLabel, yMin: 0, yMax: 100, endLabels: D.agents.length <= 8, label: "持股比例",
+      yFmt: v => v + "%", series: lines("stock"), tooltip: tipFor("stock", v => v.toFixed(1) + "%") });
+    if (isTarget) renderEmotion();
+  }
+
+  // ---------- 情緒（客群平均；選了單一代理人時顯示該代理人）
+  function renderEmotion() {
+    const n = D.days.length, k = state.emo, src = D.series[k];
+    let series, rowsAt;
+    if (state.agent === "ALL") {
+      series = D.groups.map(g => {
+        const ids = D.agents.filter(a => a.group === g.name).map(a => a.id);
+        const values = D.days.map((_, i) => {
+          const vs = ids.map(id => src[id][i]).filter(v => v !== null && v !== undefined);
+          return vs.length ? vs.reduce((s, v) => s + v, 0) / vs.length : null;
+        });
+        return { values, color: color(g.slot), label: D.groups.length <= 8 ? g.name.slice(0, 4) : null, name: g.name, slot: g.slot };
+      });
+    } else {
+      const a = agentById[state.agent];
+      series = [{ values: src[a.id], color: color(a.slot), label: a.id, name: `${a.id} ${a.group}`, slot: a.slot }];
+    }
+    const chips = h("div", { class: "chips" }, Object.entries(EMO).map(([key2, name]) =>
+      h("button", { class: "chip", "aria-pressed": String(k === key2), onclick: () => { state.emo = key2; renderEmotion(); } }, name)));
+    fill(emoCard, h("h2", {}, "情緒變化"),
+      h("p", { class: "note" }, (state.agent === "ALL" ? "各客群代理人的平均值" : "單一代理人") +
+        "，0 = 完全沒有、1 = 非常強烈。數值是 AI 自評的情緒，不是量測值。"),
+      h("div", { class: "tools" }, chips), lineLegend(), emoHost);
+    lineChart(emoHost, { n, xLabel: i => md(D.days[i].date), yMin: 0, yMax: 1, endLabels: true, height: 240,
+      label: "情緒變化", events: D.days.map((d, i) => d.events.length ? i : -1).filter(i => i >= 0),
+      yFmt: v => v.toFixed(1), series,
+      tooltip: i => h("div", {}, h("div", { class: "t-head" }, `${D.days[i].date}・${EMO[k]}`),
+        series.filter(s => s.values[i] !== null).sort((p, q) => q.values[i] - p.values[i]).map(s =>
+          h("div", { class: "t-row" }, key(s.slot), h("b", {}, s.values[i].toFixed(2)), h("span", { class: "t-sub" }, s.name)))) });
+  }
+
+  // ---------- 決策紀錄
+  const MOVE = { up: "上漲", down: "下跌", flat: "持平" };
+  function forecastCell(d) {
+    if (!d.fc) return "—";
+    const o = outcome(d.i);
+    if (d.fc === "uncertain" || !o) return FC[d.fc];
+    return [`${FC[d.fc]} ${d.fc === o ? "✓" : "✗"}`, h("div", { class: "muted" }, `隔天實際${MOVE[o]}`)];
+  }
+  function renderDecisions() {
+    const actChips = h("div", { class: "chips" }, h("span", { class: "label" }, "決策"),
+      ["ALL", "buy", "sell", "hold"].map(k => h("button", { class: "chip", "aria-pressed": String(state.act === k),
+        onclick: () => { state.act = k; state.limit = 200; renderDecisions(); } }, k === "ALL" ? "全部" : `${ICON[k]} ${ACT[k]}`)));
+    const evToggle = h("label", { class: "chips" }, h("input", { type: "checkbox", checked: state.eventsOnly,
+      onchange: e => { state.eventsOnly = e.target.checked; state.limit = 200; renderDecisions(); } }), "只看有新聞的日子");
+    const dayTag = state.day === null ? null : h("button", { class: "chip", "aria-pressed": "true",
+      onclick: () => { state.day = null; renderDecisions(); } }, `只看 ${D.days[state.day].date} ✕`);
+    const rows = D.decisions.filter(d => inScope(d.a) && (state.act === "ALL" || d.act === state.act)
+      && (!state.eventsOnly || D.days[d.i].events.length) && (state.day === null || d.i === state.day));
+    const body = rows.slice(0, state.limit).map(d => {
+      const a = agentById[d.a], day = D.days[d.i];
+      return h("tr", { class: day.events.length ? "hl" : null },
+        h("td", { class: "nowrap" }, day.date, h("div", { class: "muted" }, `第 ${d.i + 1} 日`)),
+        h("td", { class: "nowrap" }, key(a.slot), " ", a.id, h("div", { class: "muted" }, a.group)),
+        h("td", { class: "num" }, day.close.toFixed(2), h("div", { class: "muted" }, day.chg === null ? "" : pct(day.chg))),
+        h("td", { class: "num" }, d.up === null ? "—" : pct(d.up)),
+        h("td", { class: "act" }, `${ICON[d.act]} ${actText(d)}`),
+        h("td", { class: "num" }, d.conf === null ? "—" : d.conf.toFixed(2)),
+        isTarget ? [h("td", { class: "nowrap" }, forecastCell(d)), h("td", { class: "nowrap" },
+          d.emo ? Object.values(EMO).map((name, j) => h("div", {}, h("span", { class: "muted" }, name + " "),
+            d.emo[j] === null ? "—" : d.emo[j].toFixed(2))) : "—")] : null,
+        h("td", { class: "long" }, d.reason || h("span", { class: "muted" }, "（無）"),
+          day.events.length ? h("div", { class: "muted", style: "margin-top:4px" }, "當天新聞：" + day.events.join("；")) : null),
+        h("td", { class: "mid" }, d.basis),
+        h("td", { class: "mid" }, d.diary),
+        h("td", { class: "mid" }, d.flags ? d.flags.split(" | ").map(f => h("div", {}, h("span", { class: "flag" }, "⚠ " + f))) : ""));
+    });
+    fill(decCard, 
+      h("h2", {}, "決策紀錄"),
+      h("p", { class: "note" }, "每一筆都是 AI 在收盤後的決定與自述理由（隔天開盤成交）。底色較深的列是有新聞的日子；「帳面損益」是決策當下的未實現損益。"),
+      h("div", { class: "tools" }, actChips, evToggle, dayTag, h("span", { class: "muted" }, `共 ${rows.length} 筆`)),
+      h("div", { class: "table-wrap" }, h("table", {},
+        h("thead", {}, h("tr", {}, h("th", {}, "日期"), h("th", {}, "代理人"), h("th", { class: "num" }, "收盤"),
+          h("th", { class: "num" }, "帳面損益"), h("th", {}, "決策"), h("th", { class: "num" }, "信心"),
+          isTarget ? [h("th", {}, "預測（隔天）"), h("th", {}, "情緒")] : null,
+          h("th", {}, "理由"), h("th", {}, "依據"), h("th", {}, isTarget ? "心得" : "日記"), h("th", {}, "系統標記"))),
+        h("tbody", {}, body))),
+      rows.length > state.limit ? h("button", { class: "chip more", onclick: () => { state.limit += 200; renderDecisions(); } },
+        `再顯示 200 筆（還有 ${rows.length - state.limit} 筆）`) : null);
+  }
+
+  // ---------- 代理人檔案（人設、階段回顧、重大事件反應）
+  function renderAgents() {
+    fill(agentCard, h("summary", {}, "代理人檔案：人設、階段回顧與重大事件時的反應"),
+      D.agents.filter(a => inScope(a.id)).map(a => h("div", { class: "agent-card" },
+        h("h3", {}, key(a.slot), `${a.id}・${a.group}`),
+        h("dl", { class: "kv" }, Object.entries(a.profile).map(([k, v]) => [h("dt", {}, k), h("dd", {}, fmtVal(v))])),
+        a.event_mem.length ? [h("div", { class: "muted" }, "重大事件時的反應"),
+          h("ul", { class: "mem" }, a.event_mem.map(e => h("li", {}, `第 ${e.day + 1} 日：${e.event} → ${e.reaction}`)))] : null,
+        a.summaries.length ? [h("div", { class: "muted" }, "AI 自己寫的階段回顧"),
+          h("ul", { class: "mem" }, a.summaries.map(s => h("li", {}, `第 ${s.from}–${s.to} 日：${s.text}`)))] : null)));
+  }
+
+  // ---------- 成交紀錄
+  function renderTrades() {
+    const rows = D.trades.filter(t => inScope(t.a));
+    fill(tradeCard, h("summary", {}, `成交紀錄（${rows.length} 筆）`),
+      h("div", { class: "table-wrap" }, h("table", {},
+        h("thead", {}, h("tr", {}, h("th", {}, "成交日"), h("th", { class: "num" }, "決策日"), h("th", {}, "代理人"), h("th", {}, "買賣"),
+          h("th", { class: "num" }, "股數"), h("th", { class: "num" }, "成交價"), h("th", { class: "num" }, "手續費"),
+          h("th", { class: "num" }, "證交稅"), h("th", { class: "num" }, "已實現損益"), h("th", {}, "備註"))),
+        h("tbody", {}, rows.map(t => h("tr", {},
+          h("td", { class: "nowrap" }, t.i === null || t.i === undefined ? "—" : D.days[t.i].date),
+          h("td", { class: "num" }, `第 ${t.dec_day} 日`),
+          h("td", { class: "nowrap" }, key(agentById[t.a].slot), " ", t.a),
+          h("td", { class: "nowrap" }, t.side),
+          h("td", { class: "num" }, num(t.shares)), h("td", { class: "num" }, num(t.price, 2)),
+          h("td", { class: "num" }, num(t.fee, 0)), h("td", { class: "num" }, num(t.tax, 0)),
+          h("td", { class: "num" }, t.side === "賣出" && t.shares ? num(t.pnl, 0) : "—"),
+          h("td", { class: "mid" }, t.note)))))));
+  }
+
+  // ---------- 圖表資料表
+  function renderData() {
+    const ags = D.agents.filter(a => inScope(a.id));
+    fill(dataCard, h("summary", {}, "圖表資料表（每日報酬率與持股比例）"),
+      h("div", { class: "table-wrap" }, h("table", {},
+        h("thead", {}, h("tr", {}, h("th", {}, "日期"), h("th", { class: "num" }, "收盤"),
+          ags.map(a => [h("th", { class: "num" }, `${a.id} 報酬`), h("th", { class: "num" }, `${a.id} 持股`)]))),
+        h("tbody", {}, D.days.map((d, i) => h("tr", {}, h("td", { class: "nowrap" }, d.date), h("td", { class: "num" }, d.close.toFixed(2)),
+          ags.map(a => [h("td", { class: "num" }, pct(D.series.ret[a.id][i])),
+            h("td", { class: "num" }, D.series.stock[a.id][i] === null ? "—" : D.series.stock[a.id][i].toFixed(1) + "%")])))))));
+  }
+
+  function renderAll() {
+    renderChips(); renderSummary(); renderCharts(); renderDecisions(); renderAgents(); renderTrades(); renderData();
+  }
+  renderAll();
+  let rt = null;
+  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(renderCharts, 150); });
+})();
+</script>
+</body>
+</html>

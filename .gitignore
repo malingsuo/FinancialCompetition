@@ -1,0 +1,17 @@
+.env
+
+# Python 環境與快取
+.venv/
+__pycache__/
+*.pyc
+
+# 實驗輸出：檔案大，另外傳；只保留分批名單以便重現
+outputs/*
+!outputs/run125n/
+outputs/run125n/*
+!outputs/run125n/batches.json
+
+# 編輯器與系統檔
+.vscode/
+.DS_Store
+Thumbs.db
