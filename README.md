@@ -61,6 +61,41 @@ B=$(python3 -c "import json;print(','.join(json.load(open('outputs/run125n/batch
 
 開跑前請先到服務商的帳戶頁面確認剩餘額度。
 
+### 合併分批結果
+
+分批跑完後，用 `merge_runs.py` 把同一段期間的各批合成一份，再產生報表。合併前會檢查各批的設定、模型、期間是否一致，以及有沒有重複的代理人；不一致就停止。
+
+```bash
+.venv/bin/python merge_runs.py outputs/run125n/aug2025 outputs/run125n/aug2025_batch{1,2,3,4}
+.venv/bin/python report.py outputs/run125n/aug2025
+
+.venv/bin/python merge_runs.py outputs/run125n/jul2026 outputs/run125n/jul2026_batch1 outputs/run125n/jul2026_batch2
+.venv/bin/python report.py outputs/run125n/jul2026
+```
+
+CPI 是一次跑完 125 人，不需要合併。
+
+### 無記憶對照
+
+2026/7 期間另外跑一次不給記憶的對照組（看不到過去的決策日記、重大事件記憶與累積統計，但仍看得到當天行情、新聞與目前帳戶）。125 人 × 7 天共 875 次呼叫，一天的額度內可以一次跑完：
+
+```bash
+.venv/bin/python run.py --config config_125.json --backend api --no-memory \
+  --start 2026-07-23 --end 2026-08-03 --name run125n/jul2026_nomem
+.venv/bin/python report.py outputs/run125n/jul2026_nomem
+```
+
+### 執行期間（台灣時間）
+
+| 期間 | 執行日期 |
+|---|---|
+| CPI（125 人）、8 月第 1 批 | 2026/12/9～12/10 |
+| 8 月第 2 批 | 12/10 |
+| 8 月第 3 批 | 12/11 |
+| 8 月第 4 批、2026/7 第 1 批 | 12/12 |
+| 2026/7 第 2 批 | 12/13 |
+| 2026/7 無記憶對照 | 12/19 |
+
 ## 模擬規則
 
 **每個交易日：**
